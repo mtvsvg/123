@@ -23,7 +23,7 @@
                 <a href="#" class="nav-link" onclick="showPage('training')">Обучение</a>
                 <a href="#" class="nav-link" onclick="showPage('ppeCards')">🦺 Карточки СИЗ</a>
                 <a href="#" class="nav-link" onclick="showPage('med')">🩺 Медосмотры</a>
-                <a href="#" class="nav-link" onclick="showPage('groups')">🏢 Службы сотрудников</a>
+                <a href="#" class="nav-link" onclick="showPage('groups')">🏢 Структурные подразделения</a>
                 <a href="#" class="nav-link" onclick="showPage('safety')">📝 Инструктажи и тесты</a>
                 <a href="#" class="nav-link" onclick="showPage('registry')">✅ Учёт и нарушения</a>
                 <a href="#" class="nav-link" onclick="showPage('risks')">Оценка рисков</a>
@@ -166,17 +166,17 @@
         <!-- СЛУЖБЫ -->
         <div class="block">
             <div class="block-header">
-                <h2>📁 Службы организации</h2>
+                <h2>📁 Структурные подразделения организации</h2>
                 <button class="btn-add" id="showServiceFormBtn">➕ Добавить</button>
             </div>
             <div id="serviceForm" class="org-form hidden" style="flex-direction:column;gap:8px;">
-                <input type="text" id="serviceNameInput" placeholder="Название службы (например: Гараж)">
+                <input type="text" id="serviceNameInput" placeholder="Название подразделения (например: Гараж)">
                 <div style="display:flex;gap:10px;">
                     <button class="btn-save" id="saveServiceBtn">Сохранить</button>
                     <button class="btn-cancel" id="cancelServiceBtn">Отмена</button>
                 </div>
             </div>
-            <div id="serviceList" style="color:#8888aa;font-size:14px;padding:8px;">Службы не добавлены</div>
+            <div id="serviceList" style="color:#8888aa;font-size:14px;padding:8px;">Подразделения не добавлены</div>
         </div>
 
         <div class="tab">
@@ -204,7 +204,7 @@
                     <button class="btn-add" id="staffImportBtn">📤 Загрузить файл</button>
                 </div>
                 <div class="staff-toolbar">
-                    <button class="btn-add" onclick="createDepartmentFromSelected()">📁 Создать службу</button>
+                    <button class="btn-add" onclick="createDepartmentFromSelected()">📁 Создать подразделение</button>
                     <button class="btn-add" onclick="selectAllStaffInCurrentView()">✅ Выбрать всех</button>
                     <button class="btn-add" onclick="deselectAllStaff()">✖ Снять всех</button>
                     <button class="btn-add" onclick="sfAddEmployeeModal()">➕ Добавить сотрудника</button>
@@ -384,7 +384,7 @@
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                     <div style="display:flex;flex-direction:column;gap:4px;">
                         <label style="color:#8888aa;font-size:12px;">Структурное подразделение</label>
-                        <input type="text" id="dutyDepartment" placeholder="Служба движения" style="padding:8px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:#fff;font-size:14px;">
+                        <input type="text" id="dutyDepartment" placeholder="Структурное подразделение" style="padding:8px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:#fff;font-size:14px;">
                     </div>
                     <div style="display:flex;flex-direction:column;gap:4px;">
                         <label style="color:#8888aa;font-size:12px;">ФИО ответственного</label>
@@ -406,7 +406,7 @@
                 <div class="ppe-card-toolbar">
                     <div style="display:flex;flex-direction:column;gap:4px;flex:1;">
                         <label style="color:#8888aa;font-size:12px;">Структурное подразделение</label>
-                        <input type="text" id="ppeCardDepartment" placeholder="Служба движения">
+                        <input type="text" id="ppeCardDepartment" placeholder="Структурное подразделение">
                     </div>
                     <div style="display:flex;flex-direction:column;gap:4px;flex:1;">
                         <label style="color:#8888aa;font-size:12px;">Должность руководителя</label>
@@ -662,7 +662,7 @@
 <div id="groupsPage" class="page hidden">
     <div class="container" style="padding:30px 20px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
-            <h2 style="font-size:28px;margin:0;">🏢 Службы (группы сотрудников)</h2>
+            <h2 style="font-size:28px;margin:0;">🏢 Структурные подразделения</h2>
             <button class="btn-secondary" onclick="showPage('main')">← На главную</button>
         </div>
         <div id="grpRoot"></div>
@@ -762,6 +762,7 @@
         <div id="registrySummary" class="rg-summary"></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0;">
             <input id="registrySearch" class="rg-input" style="flex:1;min-width:220px;" placeholder="🔍 Поиск по ФИО или должности" oninput="renderRegistry()">
+            <select id="registryDept" class="rg-input" style="max-width:280px;" onchange="renderRegistry()"><option value="">Все структурные подразделения</option></select>
             <button class="btn-secondary" onclick="openPpeNormsModal()">📚 Нормы СИЗ (767н)</button>
             <button class="btn-primary" onclick="generateViolationsProtocol()">📄 Протокол устранения нарушений</button>
         </div>
