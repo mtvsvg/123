@@ -199,7 +199,7 @@ function renderStaffWithDepartments() {
     if (data.unassigned.length > 0) {
         html += `
             <div class="unassigned-section">
-                <div class="unassigned-title">📂 Без службы (${data.unassigned.length})</div>
+                <div class="unassigned-title">📂 Без подразделения (${data.unassigned.length})</div>
                 <div style="padding:0 14px 10px;">
                     ${data.unassigned.map((emp, idx) => `
                         <div class="employee-row">
@@ -228,7 +228,7 @@ function toggleDepartment(deptName) {
 }
 
 function deleteDepartment(deptName) {
-    if (!confirm(`Удалить службу "${deptName}" со всеми сотрудниками?`)) return;
+    if (!confirm(`Удалить подразделение "${deptName}" со всеми сотрудниками?`)) return;
     const data = getStaffData();
     if (data.departments[deptName]) {
         if (data.departments[deptName].employees) {
@@ -239,7 +239,7 @@ function deleteDepartment(deptName) {
         delete data.departments[deptName];
         saveStaffData(data);
         renderStaffWithDepartments();
-        alert(`✅ Служба "${deptName}" удалена`);
+        alert(`✅ Подразделение "${deptName}" удалено`);
     }
 }
 
@@ -250,7 +250,7 @@ function createDepartmentFromSelected() {
         return;
     }
     
-    const deptName = prompt('Введите название службы:', 'Служба ' + (Object.keys(getStaffData().departments).length + 1));
+    const deptName = prompt('Введите название структурного подразделения:', 'Подразделение ' + (Object.keys(getStaffData().departments).length + 1));
     if (!deptName) return;
     
     const data = getStaffData();
@@ -265,7 +265,7 @@ function createDepartmentFromSelected() {
     
     saveStaffData(data);
     renderStaffWithDepartments();
-    alert(`✅ Создана служба "${deptName}"`);
+    alert(`✅ Создано подразделение "${deptName}"`);
 }
 
 function selectAllStaffInCurrentView() {
@@ -540,7 +540,7 @@ function renderServices() {
     if (!container) return;
     const services = getServices();
     if (services.length === 0) {
-        container.innerHTML = '<span style="color:#8888aa;">Службы не добавлены</span>';
+        container.innerHTML = '<span style="color:#8888aa;">Подразделения не добавлены</span>';
         return;
     }
     container.innerHTML = services.map(s => 
@@ -549,7 +549,7 @@ function renderServices() {
 }
 
 function deleteService(id) {
-    if (!confirm('Удалить службу?')) return;
+    if (!confirm('Удалить подразделение?')) return;
     let services = getServices();
     services = services.filter(s => s.id !== id);
     saveServices(services);
@@ -569,14 +569,14 @@ function initServiceForm() {
     };
     if (saveBtn) saveBtn.onclick = function() {
         const name = document.getElementById('serviceNameInput').value.trim();
-        if (!name) { alert('Введите название службы'); return; }
+        if (!name) { alert('Введите название подразделения'); return; }
         const services = getServices();
         services.push({ id: Date.now(), name });
         saveServices(services);
         renderServices();
         document.getElementById('serviceForm').classList.add('hidden');
         document.getElementById('serviceNameInput').value = '';
-        alert('✅ Служба добавлена');
+        alert('✅ Подразделение добавлено');
     };
 }
 
@@ -2908,7 +2908,8 @@ function renderRegistry() {
     const box = document.getElementById('registryTable');
     if (!box) return;
     const q = ((document.getElementById('registrySearch') || {}).value || '').toLowerCase();
-    let emps = getAllEmployees().filter(e => (rgFio(e) + ' ' + (e.position || '')).toLowerCase().includes(q));
+    rgFillDepts(); const dv = (document.getElementById('registryDept') || {}).value || '';
+    let emps = getAllEmployees().filter(e => (rgFio(e) + ' ' + (e.position || '')).toLowerCase().includes(q) && (!dv || (dv === '__none' ? !e.department : e.department === dv)));
     const dm = (document.getElementById('rgDateMode') || {}).value || '', dFrom = (document.getElementById('rgFrom') || {}).value || '', dTo = (document.getElementById('rgTo') || {}).value || '';
     const hits = {};
     const ds = (document.getElementById('rgDateShow') || {}).value || 'in', lastOf = {};
@@ -3363,7 +3364,7 @@ function sfTab(name) {
     if (name === 'bank') sfRenderBank();
     if (name === 'test') sfFillTestSelects();
     if (name === 'results') sfRenderResults();
-    if (name === 'ele') eleInit();
+    if (name === 'ele') { eleInit(); eleRenderEmps(); }
 }
 function sfInit() {
     const t = document.getElementById('sfBrType');
@@ -3731,13 +3732,14 @@ function grpState(key, type, months) {
     if (days <= 14) return { cls: 'warn', txt: 'до ' + sfFmt(next) + ' (' + days + ' дн.)', last: last, next: next };
     return { cls: 'ok', txt: 'до ' + sfFmt(next), last: last, next: next };
 }
-function grpTypes(g) { return [...new Set(['REPEAT'].concat(Object.keys(g.periods || {}).filter(t => g.periods[t] > 0)))]; }
+function grpTypes(g) { return []; }
+function grpTypesOld(g) { return [...new Set(['REPEAT'].concat(Object.keys(g.periods || {}).filter(t => g.periods[t] > 0)))]; }
 function grpRender() {
     const root = document.getElementById('grpRoot'); if (!root) return;
     const gs = grpGet(); if (!grpCur && gs.length) grpCur = gs[0].id;
-    root.innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">${gs.map(g => `<button class="sf-tab ${g.id === grpCur ? 'active' : ''}" onclick="grpSelect('${g.id}')">${rgEsc(g.name)} (${g.keys.length})</button>`).join('')}<button class="btn-secondary" onclick="grpNew()">➕ Создать службу</button><button class="btn-secondary" onclick="grpShowDue(true)">🔔 Проверить сроки</button></div><div id="grpDetail"></div>`;
+    root.innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">${gs.map(g => `<button class="sf-tab ${g.id === grpCur ? 'active' : ''}" onclick="grpSelect('${g.id}')">${rgEsc(g.name)} (${g.keys.length})</button>`).join('')}<button class="btn-secondary" onclick="grpNew()">➕ Создать подразделение</button></div><div id="grpDetail"></div>`;
     const g = gs.find(x => x.id === grpCur), det = document.getElementById('grpDetail');
-    if (!g) { det.innerHTML = '<p style="color:#8888aa">Создайте службу (например, «Водители»), добавьте сотрудников — вся информация по ним будет в одной таблице.</p>'; return; }
+    if (!g) { det.innerHTML = '<p style="color:#8888aa">Создайте структурное подразделение (например, «Водители»), добавьте сотрудников — вся информация по ним будет в одной таблице.</p>'; return; }
     const all = getAllEmployees(), types = grpTypes(g);
     const rows = g.keys.map(k => {
         const e = all.find(x => rgKey(x) === k); if (!e) return '';
@@ -3745,22 +3747,20 @@ function grpRender() {
         const b = (s) => `<span class="rg-badge ${s.cls}">${s.txt}</span>`;
         return `<tr><td><a href="#" class="rg-name" onclick="event.preventDefault();openRegistryModal(decodeURIComponent('${encodeURIComponent(k)}'))">${rgEsc(rgFio(e))}</a></td><td>${rgEsc(e.position)}</td><td>${b(tr)}</td><td>${b(md)}</td><td>${b(ps)}</td>${types.map(t => `<td>${b(grpState(k, t, (g.periods || {})[t] || 6))}</td>`).join('')}</tr>`;
     }).join('');
-    det.innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;"><button class="btn-primary" onclick="grpMembers('${g.id}')">👥 Состав</button><button class="btn-secondary" onclick="grpRename('${g.id}')">✏️ Переименовать</button><button class="btn-secondary" onclick="grpDelete('${g.id}')">🗑 Удалить службу</button></div>
-    <div style="overflow-x:auto;">${g.keys.length ? `<table class="rg-table"><thead><tr><th>ФИО</th><th>Должность</th><th>Обучение</th><th>Медосмотр</th><th>СИЗ</th>${types.map(t => `<th>${SF_TYPES[t]} инструктаж</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>` : '<p style="color:#8888aa">В службе пока нет сотрудников. Нажмите «Состав».</p>'}</div>
-    <h4 class="rg-h">Периодичность инструктажей (месяцев, 0 — не контролировать)</h4>
-    <div class="rg-grid" style="grid-template-columns:repeat(5,1fr);">${Object.keys(SF_TYPES).map(t => `<label>${SF_TYPES[t]}<input type="number" min="0" class="rg-input" value="${(g.periods || {})[t] != null ? g.periods[t] : (t === 'REPEAT' ? 6 : 0)}" onchange="grpPeriod('${g.id}','${t}',this.value)"></label>`).join('')}</div>
-    <h4 class="rg-h">Записать инструктаж всей службе</h4>
+    det.innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;"><button class="btn-primary" onclick="grpMembers('${g.id}')">👥 Состав</button><button class="btn-secondary" onclick="grpRename('${g.id}')">✏️ Переименовать</button><button class="btn-secondary" onclick="grpDelete('${g.id}')">🗑 Удалить подразделение</button></div>
+    <div style="overflow-x:auto;">${g.keys.length ? `<table class="rg-table"><thead><tr><th>ФИО</th><th>Должность</th><th>Обучение</th><th>Медосмотр</th><th>СИЗ</th>${types.map(t => `<th>${SF_TYPES[t]} инструктаж</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>` : '<p style="color:#8888aa">В подразделении пока нет сотрудников. Нажмите «Состав».</p>'}</div>
+    <h4 class="rg-h">Записать инструктаж всему подразделению</h4>
     <div class="rg-grid"><label>Вид<select id="grpType" class="rg-input">${Object.keys(SF_TYPES).map(t => `<option value="${t}">${SF_TYPES[t]}</option>`).join('')}</select></label><label>Дата<input type="date" id="grpDate" class="rg-input" value="${new Date().toISOString().slice(0, 10)}"></label><label>Инструктирующий (ФИО)<input id="grpInstr" class="rg-input"></label><label>Должность инструктирующего<input id="grpInstrPos" class="rg-input"></label></div>
     <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#8888aa;margin-top:8px;">Причина (для внепланового и целевого)<input id="grpReason" class="rg-input"></label>
     <button class="btn-primary" style="margin-top:10px;" onclick="grpRecord('${g.id}')">✅ Записать в журнал всем (${g.keys.length})</button>`;
 }
 function grpSelect(id) { grpCur = id; grpRender(); }
 function grpNew() {
-    const name = (prompt('Название службы (например, Водители):') || '').trim(); if (!name) return;
+    const name = (prompt('Название структурного подразделения (например, Водители):') || '').trim(); if (!name) return;
     const gs = grpGet(), g = { id: sfUid(), name: name, keys: [], periods: { REPEAT: 6 } }; gs.push(g); grpSet(gs); grpCur = g.id; grpRender(); grpMembers(g.id);
 }
 function grpRename(id) { const gs = grpGet(), g = gs.find(x => x.id === id); const n = (prompt('Новое название:', g.name) || '').trim(); if (n) { g.name = n; grpSet(gs); grpRender(); } }
-function grpDelete(id) { if (!confirm('Удалить службу? Сотрудники и журнал не удаляются.')) return; grpSet(grpGet().filter(x => x.id !== id)); grpCur = null; grpRender(); }
+function grpDelete(id) { if (!confirm('Удалить подразделение? Сотрудники и журнал не удаляются.')) return; grpSet(grpGet().filter(x => x.id !== id)); grpCur = null; grpRender(); }
 function grpPeriod(id, t, v) { const gs = grpGet(), g = gs.find(x => x.id === id); g.periods = g.periods || {}; g.periods[t] = Math.max(0, parseInt(v) || 0); grpSet(gs); grpRender(); }
 function grpMembers(id) {
     const g = grpGet().find(x => x.id === id), old = document.getElementById('grpModal'); if (old) old.remove();
@@ -3779,7 +3779,7 @@ function grpMembers(id) {
 function grpRecord(id) {
     const g = grpGet().find(x => x.id === id), v = i => (document.getElementById(i) || {}).value || '';
     const type = v('grpType'), date = v('grpDate'), instr = v('grpInstr').trim(), reason = v('grpReason').trim();
-    if (!g.keys.length) { alert('В службе нет сотрудников'); return; }
+    if (!g.keys.length) { alert('В подразделении нет сотрудников'); return; }
     if (!date || !instr) { alert('Укажите дату и ФИО инструктирующего'); return; }
     if ((type === 'UNPLANNED' || type === 'TARGET') && !reason) { alert('Укажите причину'); return; }
     const j = sfGet('briefingJournal'), all = getAllEmployees();
@@ -3812,12 +3812,12 @@ function grpShowDue(force) {
         if (gp) gp.classList.add('hidden');
         if (page === 'groups') {
             prev('__none'); if (gp) gp.classList.remove('hidden');
-            document.querySelectorAll('.nav-link').forEach(l => l.classList.toggle('active', l.textContent.indexOf('Службы сотрудников') !== -1));
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.toggle('active', l.textContent.indexOf('Структурные подразделения') !== -1));
             grpRender();
         } else prev(page);
     };
 })();
-document.addEventListener('DOMContentLoaded', function () { if (!/^#learn=/.test(location.hash)) setTimeout(() => grpShowDue(false), 800); });
+
 
 
 // ============================================================
@@ -3978,7 +3978,11 @@ function eleInit() {
     <div class="rg-grid"><label>Выбрать из штатки<select id="eEmp" class="rg-input" onchange="eleFill()"><option value="">— или впишите вручную —</option>${getAllEmployees().map(e => `<option value="${rgEsc(rgKey(e))}">${rgEsc(rgFio(e))}</option>`).join('')}</select></label>${f('eFio', 'Фамилия, имя, отчество')}${f('ePlace', 'Место работы', sfOrg().replace(/_+/, ''))}${f('ePos', 'Должность')}${f('ePrev', 'Дата предыдущей проверки', '', 'date')}${f('ePrevGroup', 'Оценка, группа (предыдущая)')}</div>
     <h4 class="rg-h">Результаты</h4>
     <div class="rg-grid">${sel('eR1', 'По устройству электроустановок и технической эксплуатации', ['удовлетворительно', 'неудовлетворительно'])}${sel('eR2', 'По охране труда', ['удовлетворительно', 'неудовлетворительно'])}${sel('eR3', 'По пожарной безопасности', ['удовлетворительно', 'неудовлетворительно'])}${sel('eR4', 'Других правил и инструкций', ['удовлетворительно', 'неудовлетворительно'])}${sel('eTotal', 'Общая оценка', ['удовлетворительно', 'неудовлетворительно'])}${f('eGroup', 'Присвоена группа по электробезопасности')}${f('eDubl', 'Продолжительность дублирования')}${f('ePermit', 'Допущен к работе в качестве')}${f('eNext', 'Дата следующей проверки', '', 'date')}</div>
-    <button class="btn-primary" style="margin-top:12px;" onclick="elePrint()">🖨 Печать протокола</button>`;
+    <button class="btn-primary" style="margin-top:12px;" onclick="elePrint()">🖨 Печать протокола (одного)</button>
+    <h4 class="rg-h">Группа: протоколы на нескольких сотрудников</h4>
+    <p style="color:#8888aa;font-size:13px;">Заполните общие данные выше (всё, что не заполнено, останется пустым для заполнения ручкой). Если номер заканчивается цифрами, он увеличивается у каждого следующего протокола.</p>
+    <input id="eEmpSearch" class="rg-input" placeholder="🔍 Поиск" oninput="eleRenderEmps()" style="margin-bottom:8px;"><div id="eEmpList" class="sf-emps"></div>
+    <button class="btn-primary" style="margin-top:10px;" onclick="elePrintGroup()">🖨 Сформировать протоколы выбранным</button>`;
 }
 function eleFill() {
     const k = document.getElementById('eEmp').value, e = getAllEmployees().find(x => rgKey(x) === k); if (!e) return;
@@ -3990,4 +3994,128 @@ function elePrint() {
     const d = { n: v('eN'), date: v('eDate'), reason: v('eReason'), comm: v('eComm'), chairPos: v('eChairPos'), chairName: v('eChairName'), chairGroup: v('eChairGroup'), deps: deps, order: v('eOrder'), fio: v('eFio'), place: v('ePlace'), pos: v('ePos'), prev: v('ePrev'), prevGroup: v('ePrevGroup'), r1: v('eR1'), r2: v('eR2'), r3: v('eR3'), r4: v('eR4'), total: v('eTotal'), group: v('eGroup'), dubl: v('eDubl'), permit: v('ePermit'), next: v('eNext') };
     localStorage.setItem('eleCommission', JSON.stringify({ comm: d.comm, chairPos: d.chairPos, chairName: d.chairName, chairGroup: d.chairGroup, order: d.order, deps: v('eDeps') }));
     openPrintWindow(eleHtml(d), 'Протокол проверки знаний');
+}
+
+
+function rgFillDepts() {
+    const sel = document.getElementById('registryDept'); if (!sel) return;
+    const names = Object.keys(getStaffData().departments);
+    if (sel.options.length === names.length + 2) return;
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">Все структурные подразделения</option>' + names.map(n => `<option value="${rgEsc(n)}">${rgEsc(n)}</option>`).join('') + '<option value="__none">— без подразделения —</option>';
+    sel.value = cur;
+}
+(function () {
+    const prev = rgTrainingState;
+    rgTrainingState = function (e, r) {
+        const st = prev(e, r);
+        if (e.hiredDate && r.training.status === '' && (st.cls === 'na' || st.cls === 'bad')) return { cls: 'warn', txt: '🆕 принят ' + sfFmt(e.hiredDate) + ', ждёт протокол' };
+        return st;
+    };
+})();
+
+// ---------- 2. Подразделение не указано при формировании направлений -> ввести вручную
+function sfAskDepts(need, done) {
+    const old = document.getElementById('askDeptModal'); if (old) old.remove();
+    const depts = Object.keys(getStaffData().departments);
+    const m = document.createElement('div'); m.className = 'modal-overlay'; m.id = 'askDeptModal';
+    m.innerHTML = `<div class="modal-content" style="max-width:600px;max-height:90vh;overflow:auto;"><div class="modal-header"><h3>Не указано структурное подразделение</h3><button class="modal-close" onclick="this.closest('.modal-overlay').remove()">✖</button></div><div style="padding:16px 20px;">
+        <p style="color:#8888aa;font-size:13px;">У ${need.length} сотрудн. подразделение не указано. Введите вручную (оно подставится в документ) или оставьте пустым.</p>
+        <datalist id="askDeptList">${depts.map(d => `<option value="${rgEsc(d)}">`).join('')}</datalist>
+        <input id="askDeptAll" list="askDeptList" class="rg-input" placeholder="Одно подразделение для всех" style="margin-bottom:10px;">
+        ${need.map((x, i) => `<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#8888aa;margin-top:6px;">${rgEsc(rgFio(x.e))}<input class="rg-input ask-dept" data-i="${i}" list="askDeptList"></label>`).join('')}
+    </div><div class="modal-footer"><button class="btn-primary" id="askDeptGo">Продолжить</button><button class="btn-secondary" id="askDeptSkip">Оставить пустым</button></div></div>`;
+    document.body.appendChild(m);
+    document.getElementById('askDeptAll').oninput = function () { document.querySelectorAll('.ask-dept').forEach(i => { i.value = this.value; }); };
+    document.getElementById('askDeptGo').onclick = () => { const map = {}; document.querySelectorAll('.ask-dept').forEach(i => { map[need[+i.dataset.i].id] = i.value.trim(); }); m.remove(); done(map); };
+    document.getElementById('askDeptSkip').onclick = () => { m.remove(); done({}); };
+}
+(function () {
+    const orig = getAllEmployees;
+    getAllEmployees = function () {
+        const a = orig(), ov = window.__deptOv;
+        if (ov) a.forEach(e => { if (!(e.department || '').trim()) { const k = e.snils || e.tabNumber; if (ov[k]) e.department = ov[k]; } });
+        return a;
+    };
+})();
+function sfWrapDirections(name, cls, manual) {
+    const orig = window[name];
+    window[name] = function () {
+        const ids = [...document.querySelectorAll(cls + ':checked')].map(c => c.dataset.snils);
+        const need = ids.map(id => ({ id: id, e: getAllEmployees().find(x => (x.snils || x.tabNumber) === id) || manual().find(x => (x.snils || x.tabNumber) === id) })).filter(x => x.e && !(x.e.department || '').trim());
+        if (!need.length) return orig();
+        sfAskDepts(need, map => {
+            const ov = {};
+            need.forEach(x => { const v = map[x.id]; if (!v) return; if (manual().indexOf(x.e) !== -1) x.e.department = v; else ov[x.id] = v; });
+            window.__deptOv = ov;
+            try { orig(); } finally { window.__deptOv = null; }
+        });
+    };
+}
+sfWrapDirections('generateMedDirections', '.med-check', () => manualMedEmployees);
+sfWrapDirections('generatePsychoDirections', '.psycho-check', () => manualPsychoEmployees);
+
+// ---------- 1. при выходе с сайта снимать отметки выбранных сотрудников
+function sfClearMarks() {
+    document.querySelectorAll('.staff-check,.ppe-card-staff-check,.med-check,.psycho-check,.sf-br-chk,.qp-chk,.ele-chk').forEach(c => { c.checked = false; });
+    try { selectedPPECardItems = []; } catch (e) {}
+}
+window.addEventListener('pagehide', sfClearMarks);
+window.addEventListener('beforeunload', sfClearMarks);
+document.addEventListener('DOMContentLoaded', sfClearMarks);
+
+// ---------- 3. Группа протоколов по электробезопасности
+function eleRenderEmps() {
+    const box = document.getElementById('eEmpList'); if (!box) return;
+    const q = ((document.getElementById('eEmpSearch') || {}).value || '').toLowerCase();
+    const keep = new Set([...document.querySelectorAll('.ele-chk:checked')].map(c => c.value));
+    box.innerHTML = getAllEmployees().filter(e => (rgFio(e) + ' ' + (e.position || '')).toLowerCase().includes(q)).map(e => `<label class="sf-emp"><input type="checkbox" class="ele-chk" value="${rgEsc(rgKey(e))}" ${keep.has(rgKey(e)) ? 'checked' : ''}> ${rgEsc(rgFio(e))} <small>${rgEsc(e.position || '')}</small></label>`).join('') || '<p style="color:#8888aa">Сотрудников нет.</p>';
+}
+function eleCollect() {
+    const v = id => (document.getElementById(id) || {}).value || '';
+    const deps = v('eDeps').split(/\n/).map(l => l.trim()).filter(Boolean).map(l => { const a = l.split('|').map(x => x.trim()); return { pos: a[0] || '', fio: a[1] || '', grp: a[2] || '' }; });
+    return { n: v('eN'), date: v('eDate'), reason: v('eReason'), comm: v('eComm'), chairPos: v('eChairPos'), chairName: v('eChairName'), chairGroup: v('eChairGroup'), deps: deps, order: v('eOrder'), fio: v('eFio'), place: v('ePlace'), pos: v('ePos'), prev: v('ePrev'), prevGroup: v('ePrevGroup'), r1: v('eR1'), r2: v('eR2'), r3: v('eR3'), r4: v('eR4'), total: v('eTotal'), group: v('eGroup'), dubl: v('eDubl'), permit: v('ePermit'), next: v('eNext') };
+}
+function elePrintGroup() {
+    const keys = [...document.querySelectorAll('.ele-chk:checked')].map(c => c.value);
+    if (!keys.length) { alert('Отметьте сотрудников в списке'); return; }
+    const base = eleCollect(), all = getAllEmployees(), parts = [];
+    const m = base.n.match(/^(.*?)(\d+)(\D*)$/);
+    keys.forEach((k, i) => {
+        const e = all.find(x => rgKey(x) === k); if (!e) return;
+        const num = m ? m[1] + String(+m[2] + i).padStart(m[2].length, '0') + m[3] : base.n;
+        parts.push(eleHtml(Object.assign({}, base, { n: num, fio: rgFio(e), pos: e.position || '', place: base.place })));
+    });
+    localStorage.setItem('eleCommission', JSON.stringify({ comm: base.comm, chairPos: base.chairPos, chairName: base.chairName, chairGroup: base.chairGroup, order: base.order, deps: (document.getElementById('eDeps') || {}).value || '' }));
+    openPrintWindow(parts.join('<div style="page-break-after:always"></div>'), 'Протоколы проверки знаний (' + parts.length + ')');
+}
+
+// ---------- 8. Редактирование банка вопросов
+function sfRenderBank() {
+    const box = document.getElementById('sfBankList'); if (!box) return;
+    const by = {}; sfGet('testBank').forEach(q => { (by[q.topic || 'Без темы'] = by[q.topic || 'Без темы'] || []).push(q); });
+    box.innerHTML = Object.keys(by).length ? Object.keys(by).map(t => { const te = encodeURIComponent(t); return `<details class="rg-reg-box"><summary><b>${rgEsc(t)}</b> — вопросов: ${by[t].length}
+        <a href="#" class="rg-name" style="float:right;margin-left:12px" onclick="event.preventDefault();sfDelTopic(decodeURIComponent('${te}'))">🗑 тему</a><a href="#" class="rg-name" style="float:right;margin-left:12px" onclick="event.preventDefault();sfRenameTopic(decodeURIComponent('${te}'))">✏️ тему</a></summary>
+        ${by[t].map(q => `<div class="sf-q-row"><span>${rgEsc(q.text)}</span><span><a href="#" class="rg-name" onclick="event.preventDefault();sfEditQ('${q.id}')">✏️</a> <a href="#" class="rg-name" onclick="event.preventDefault();sfDelQ('${q.id}')">🗑</a></span></div>`).join('')}</details>`; }).join('') : '<p style="color:#8888aa">Банк пуст.</p>';
+}
+function sfRenameTopic(t) { const n = (prompt('Новое название темы:', t) || '').trim(); if (!n) return; sfSet('testBank', sfGet('testBank').map(q => (q.topic || 'Без темы') === t ? Object.assign(q, { topic: n }) : q)); sfRenderBank(); }
+function sfDelQ(id) { if (!confirm('Удалить вопрос?')) return; sfSet('testBank', sfGet('testBank').filter(q => q.id !== id)); sfRenderBank(); }
+function sfEditQ(id) {
+    const q = sfGet('testBank').find(x => x.id === id); if (!q) return;
+    const old = document.getElementById('editQModal'); if (old) old.remove();
+    const m = document.createElement('div'); m.className = 'modal-overlay'; m.id = 'editQModal';
+    m.innerHTML = `<div class="modal-content" style="max-width:640px;"><div class="modal-header"><h3>✏️ Вопрос</h3><button class="modal-close" onclick="this.closest('.modal-overlay').remove()">✖</button></div><div style="padding:16px 20px;">
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#8888aa;">Тема<input id="eqTopic" class="rg-input" value="${rgEsc(q.topic || '')}"></label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#8888aa;margin-top:8px;">Вопрос и ответы (первая строка — вопрос; «+» верный, «-» неверный)<textarea id="eqText" class="rg-input" rows="9">${rgEsc(q.text + '\n' + q.options.map(o => (o.ok ? '+ ' : '- ') + o.t).join('\n'))}</textarea></label>
+    </div><div class="modal-footer"><button class="btn-primary" id="eqSave">Сохранить</button><button class="btn-secondary" onclick="this.closest('.modal-overlay').remove()">Отмена</button></div></div>`;
+    document.body.appendChild(m);
+    document.getElementById('eqSave').onclick = () => {
+        const lines = document.getElementById('eqText').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const text = (lines.shift() || '').replace(/^\?\s*/, '');
+        const options = lines.filter(l => l[0] === '+' || l[0] === '-').map(l => ({ t: l.slice(1).trim(), ok: l[0] === '+' }));
+        if (!text || options.length < 2 || !options.some(o => o.ok)) { alert('Нужны текст вопроса, минимум 2 ответа и хотя бы один верный (+).'); return; }
+        const bank = sfGet('testBank'), i = bank.findIndex(x => x.id === id);
+        bank[i] = Object.assign(bank[i], { topic: document.getElementById('eqTopic').value.trim(), text: text, options: options });
+        sfSet('testBank', bank); m.remove(); sfRenderBank();
+    };
 }
