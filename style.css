@@ -1679,3 +1679,6 @@ input::placeholder, textarea::placeholder {
 .btn-primary:hover,.btn-secondary:hover,.btn-add:hover{opacity:.9}.btn-primary:active,.btn-secondary:active{transform:scale(.98)}
 .sf-emps::-webkit-scrollbar,.rg-table::-webkit-scrollbar{height:8px;width:8px}.sf-emps::-webkit-scrollbar-thumb{background:rgba(124,58,237,.35);border-radius:8px}
 @media(max-width:700px){.rg-grid[style*="repeat(4"],.rg-grid[style*="repeat(5"]{grid-template-columns:1fr!important}}
+
+.sf-q-row{display:flex;justify-content:space-between;gap:10px;padding:6px 2px;border-top:1px solid rgba(255,255,255,.06);font-size:13px}
+details.rg-reg-box summary{cursor:pointer}
